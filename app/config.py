@@ -13,7 +13,7 @@ class ResearchConfig:
     
     # Modelos
     modelo_grok: str = "grok-4.2-fast-reasoning"
-    modelo_gemini: str = "gemini-3.0-pro"
+    modelo_gemini: str = "gemini-3-flash"
     
     # Vectores - DINÁMICOS
     min_vectores: int = 5
