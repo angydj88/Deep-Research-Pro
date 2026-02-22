@@ -1,5 +1,17 @@
 # interface/streamlit_app.py
+import os
+import sys
 
+# Parche de rutas: Forzar a Python a reconocer la carpeta raíz del repositorio
+# Esto sube dos niveles: desde app/interface/streamlit_app.py hasta la raíz
+ruta_raiz = os.path.abspath(os.path.join(os.path.dirname(__file__), '../..'))
+if ruta_raiz not in sys.path:
+    sys.path.insert(0, ruta_raiz) # insert(0) le da prioridad máxima
+
+# --- A PARTIR DE AQUÍ TUS IMPORTS ORIGINALES ---
+import streamlit as st
+from app.core.orchestrator import ResearchOrchestrator
+# (continúa con el resto de tus imports...)
 import streamlit as st
 import time
 import json
@@ -7,13 +19,7 @@ import plotly.graph_objects as go
 from app.core.orchestrator import ResearchOrchestrator
 from app.core.vector_manager import NivelProfundidad
 from app.config import ResearchConfig
-import sys
-import os
 
-# Parche de rutas: Forzar a Python a reconocer la carpeta raíz del repositorio
-ruta_raiz = os.path.abspath(os.path.join(os.path.dirname(__file__), '../..'))
-if ruta_raiz not in sys.path:
-    sys.path.append(ruta_raiz)
 
 # ── Configuración de página ──
 st.set_page_config(
