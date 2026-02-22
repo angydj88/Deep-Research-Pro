@@ -243,7 +243,7 @@ def main():
                 )
                 
                 # ── RESULTADOS ──
-                                st.success(
+                st.success(
                     f"✅ Investigación completada en "
                     f"{resultado['metadata']['tiempo_total_segundos']:.1f}s"
                 )
