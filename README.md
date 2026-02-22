@@ -1,8 +1,3 @@
-**✅ ¡Aquí tienes el README.md completo, profesional y listo para copiar-pegar!**
-
-Crea un archivo `README.md` en la raíz de tu repositorio y pega esto exactamente:
-
-```markdown
 # 🔬 Deep Research Hybrid
 
 **Sistema de investigación profunda híbrido impulsado por IA**  
