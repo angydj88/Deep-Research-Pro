@@ -1,4 +1,5 @@
 # interface/streamlit_app.py
+
 import streamlit as st
 import time
 import json
@@ -6,6 +7,13 @@ import plotly.graph_objects as go
 from app.core.orchestrator import ResearchOrchestrator
 from app.core.vector_manager import NivelProfundidad
 from app.config import ResearchConfig
+import sys
+import os
+
+# Parche de rutas: Forzar a Python a reconocer la carpeta raíz del repositorio
+ruta_raiz = os.path.abspath(os.path.join(os.path.dirname(__file__), '../..'))
+if ruta_raiz not in sys.path:
+    sys.path.append(ruta_raiz)
 
 # ── Configuración de página ──
 st.set_page_config(
