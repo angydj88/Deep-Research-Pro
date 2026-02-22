@@ -228,7 +228,7 @@ def main():
                 c.strip() for c in categorias_extra.split("\n") if c.strip()
             ]
         
-        cats_excluir = categorias_excluir if categorias_excluir else None
+                cats_excluir = categorias_excluir if categorias_excluir else None
         
         # EJECUTAR
         with st.spinner("Investigación en curso..."):
@@ -243,50 +243,21 @@ def main():
                     callback_progreso=actualizar_ui
                 )
                 
-                # ── RESULTADOS ──
                 st.success(
-                    f"✅ Investigación completada en "
-                    f"{resultado['metadata']['tiempo_total_segundos']:.1f}s"
+                    f"✅ Investigación completada en {resultado['metadata']['tiempo_total_segundos']:.1f}s"
                 )
                 
-                # Métricas resumen
+                # Métricas
                 m1, m2, m3, m4 = st.columns(4)
-                m1.metric(
-                    "Vectores",
-                    f"{resultado['metadata']['vectores_exitosos']}/"
-                    f"{resultado['metadata']['vectores_totales']}"
-                )
-                m2.metric(
-                    "Score Promedio",
-                    f"{resultado['metadata']['score_promedio']:.0%}"
-                )
-                m3.metric(
-                    "Tiempo",
-                    f"{resultado['metadata']['tiempo_total_segundos']:.0f}s"
-                )
-                m4.metric(
-                    "Categorías",
-                    len(resultado['metadata']['categorias'])
-                )
+                m1.metric("Vectores", f"{resultado['metadata']['vectores_exitosos']}/{resultado['metadata']['vectores_totales']}")
+                m2.metric("Score Promedio", f"{resultado['metadata']['score_promedio']:.0%}")
+                m3.metric("Tiempo", f"{resultado['metadata']['tiempo_total_segundos']:.0f}s")
+                m4.metric("Categorías", len(resultado['metadata']['categorias']))
                 
-                # Radar de calidad
-                if resultado['metadata']['scores']:
-                    st.subheader("📊 Mapa de Calidad por Vector")
-                    fig = crear_radar_calidad(resultado['metadata']['scores'])
-                    if fig:
-                        st.plotly_chart(fig, width='stretch')
-                
-                # Informe final
                 st.subheader("📄 Informe Final")
                 st.markdown(resultado['informe'])
                 
-                # === DESCARGAS SEGURAS (100% corregido) ===
-                def safe_filename(texto: str, extension: str = "md") -> str:
-                    import re
-                    nombre = re.sub(r'[^a-zA-Z0-9áéíóúñÁÉÍÓÚÑ_ -]', '', texto[:60])
-                    nombre = re.sub(r'[\s_]+', '_', nombre.strip())
-                    return f"DeepResearch_{nombre}.{extension}"
-                
+                # Descargas seguras
                 st.subheader("📥 Descargas")
                 col_dl1, col_dl2 = st.columns(2)
                 
@@ -294,7 +265,7 @@ def main():
                     st.download_button(
                         "⬇️ Descargar Markdown",
                         resultado['informe'],
-                        file_name=safe_filename(objetivo),
+                        file_name=f"DeepResearch_{objetivo[:40].replace(' ', '_')}.md",
                         mime="text/markdown"
                     )
                 
@@ -302,7 +273,7 @@ def main():
                     st.download_button(
                         "⬇️ Descargar Metadata JSON",
                         json.dumps(resultado['metadata'], indent=2, ensure_ascii=False),
-                        file_name=safe_filename(objetivo, "json"),
+                        file_name=f"DeepResearch_{objetivo[:40].replace(' ', '_')}.json",
                         mime="application/json"
                     )
                 
