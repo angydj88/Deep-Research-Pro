@@ -1,28 +1,14 @@
-# interface/streamlit_app.py
-import os
-import sys
-import json
-
-# Parche de rutas: Forzar a Python a reconocer la carpeta raíz del repositorio
-# Esto sube dos niveles: desde app/interface/streamlit_app.py hasta la raíz
-ruta_raiz = os.path.abspath(os.path.join(os.path.dirname(__file__), '../..'))
-if ruta_raiz not in sys.path:
-    sys.path.insert(0, ruta_raiz) # insert(0) le da prioridad máxima
-
-# --- A PARTIR DE AQUÍ TUS IMPORTS ORIGINALES ---
-import streamlit as st
-from app.core.orchestrator import ResearchOrchestrator
-# (continúa con el resto de tus imports...)
+# app/interface/streamlit_app.py
 import streamlit as st
 import time
 import json
 import plotly.graph_objects as go
+
 from app.core.orchestrator import ResearchOrchestrator
 from app.core.vector_manager import NivelProfundidad
 from app.config import ResearchConfig
 
-
-# ── Configuración de página ──
+# ==================== CONFIGURACIÓN ====================
 st.set_page_config(
     page_title="Deep Research Hybrid",
     page_icon="🔬",
@@ -30,7 +16,7 @@ st.set_page_config(
     initial_sidebar_state="expanded"
 )
 
-# ── CSS personalizado ──
+# ==================== CSS ====================
 st.markdown("""
 <style>
     .stApp { background-color: #0e1117; }
@@ -48,21 +34,14 @@ st.markdown("""
         font-size: 0.8em;
         font-weight: bold;
     }
-    .badge-completado { background: #1b5e20; color: #a5d6a7; }
-    .badge-error { background: #b71c1c; color: #ef9a9a; }
-    .badge-pendiente { background: #e65100; color: #ffcc80; }
 </style>
 """, unsafe_allow_html=True)
 
-
 def crear_radar_calidad(scores: dict):
-    """Genera un gráfico radar de calidad de vectores."""
     if not scores:
         return None
-    
     nombres = list(scores.keys())
     valores = list(scores.values())
-    # Cerrar el polígono
     nombres.append(nombres[0])
     valores.append(valores[0])
     
@@ -76,10 +55,7 @@ def crear_radar_calidad(scores: dict):
         name='Calidad'
     ))
     fig.update_layout(
-        polar=dict(
-            radialaxis=dict(visible=True, range=[0, 1]),
-            bgcolor='rgba(0,0,0,0)'
-        ),
+        polar=dict(radialaxis=dict(visible=True, range=[0, 1])),
         showlegend=False,
         paper_bgcolor='rgba(0,0,0,0)',
         plot_bgcolor='rgba(0,0,0,0)',
@@ -88,36 +64,30 @@ def crear_radar_calidad(scores: dict):
     )
     return fig
 
+def safe_filename(texto: str, extension: str = "md") -> str:
+    import re
+    nombre = re.sub(r'[^a-zA-Z0-9áéíóúñÁÉÍÓÚÑ_ -]', '', texto[:60])
+    nombre = re.sub(r'[\s_]+', '_', nombre.strip())
+    return f"DeepResearch_{nombre}.{extension}"
 
+# ==================== MAIN ====================
 def main():
-
-    # ── SIDEBAR ──
+    # SIDEBAR
     with st.sidebar:
         st.image("https://img.icons8.com/nolan/96/search.png", width=64)
-        st.title("⚙️ Configuración")
+        st.title("⚙️ Deep Research Hybrid")
         
         st.subheader("🔑 API Keys")
-        xai_key = st.text_input(
-            "xAI API Key", 
-            type="password", 
-            help="Tu clave de api.x.ai"
-        )
-        gemini_key = st.text_input(
-            "Gemini API Key", 
-            type="password", 
-            help="Tu clave de Google AI Studio"
-        )
+        xai_key = st.text_input("xAI API Key", type="password")
+        gemini_key = st.text_input("Gemini API Key", type="password")
         
         st.divider()
         st.subheader("🎯 Nivel de Profundidad")
-        
         nivel = st.select_slider(
             "Profundidad",
             options=["Rápido", "Estándar", "Profundo", "Exhaustivo"],
-            value="Estándar",
-            help="Más profundidad = más vectores = más tiempo y coste"
+            value="Estándar"
         )
-        
         nivel_map = {
             "Rápido": NivelProfundidad.RAPIDO,
             "Estándar": NivelProfundidad.ESTANDAR,
@@ -127,70 +97,36 @@ def main():
         
         st.divider()
         st.subheader("🔧 Avanzado")
-        
-        max_workers = st.slider(
-            "Hilos paralelos", 
-            1, 8, 4, 
-            help="Peticiones simultáneas a Grok"
-        )
-        evaluar_calidad = st.checkbox(
-            "Evaluar calidad", 
-            value=True,
-            help="Gemini evalúa cada resultado y re-investiga si es necesario"
-        )
-        
+        max_workers = st.slider("Hilos paralelos", 1, 8, 4)
+        evaluar_calidad = st.checkbox("Evaluar calidad", value=True)
         formatos = st.multiselect(
             "Formatos de salida",
-            ["markdown", "json", "pdf", "docx"],
+            ["markdown", "json"],
             default=["markdown", "json"]
         )
         
-        st.divider()
-        categorias_extra = st.text_area(
-            "Categorías extra (una por línea)",
-            placeholder="blockchain\nciberseguridad_industrial",
-            help="Añade categorías de investigación personalizadas"
-        )
-        categorias_excluir = st.multiselect(
-            "Excluir categorías",
-            [
-                "geopolitico", "sostenibilidad", 
-                "propiedad_intelectual", "exit_strategy"
-            ]
-        )
-    
-    # ── CONTENIDO PRINCIPAL ──
+        categorias_extra = st.text_area("Categorías extra (una por línea)", placeholder="blockchain\nciberseguridad")
+        categorias_excluir = st.multiselect("Excluir categorías", ["geopolitico", "sostenibilidad"])
+
+    # CONTENIDO PRINCIPAL
     st.title("🔬 Deep Research Hybrid System")
-    st.caption("Motor: Gemini 3 Pro (Planificación + Síntesis) | Grok (Extracción Web)")
+    st.caption("Motor: Gemini 3 Flash + Grok-4-1-fast-reasoning")
     
-    # Input del objetivo
     col1, col2 = st.columns([4, 1])
     with col1:
         objetivo = st.text_area(
             "🎯 Objetivo de investigación",
-            placeholder=(
-                "Análisis completo del mercado de computación cuántica "
-                "para inversión en 2025: players, tecnologías, riesgos y "
-                "oportunidades de entrada"
-            ),
-            height=100
+            placeholder="Informe técnico sobre n8n + Oracle en PYMES españolas 2026",
+            height=120
         )
     with col2:
-        st.write("")
-        st.write("")
-        ejecutar = st.button(
-            "🚀 INVESTIGAR", 
-            type="primary", 
-            use_container_width=True,
-            disabled=not (xai_key and gemini_key and objetivo)
-        )
-    
+        ejecutar = st.button("🚀 INVESTIGAR", type="primary", use_container_width=True, disabled=not (xai_key and gemini_key and objetivo))
+
     if not (xai_key and gemini_key):
-        st.warning("⚠️ Configura ambas API Keys en la barra lateral para comenzar.")
+        st.warning("⚠️ Configura las dos API Keys en la barra lateral")
         return
-    
+
     if ejecutar and objetivo:
-        # Preparar configuración
         config = ResearchConfig()
         config.xai_api_key = xai_key
         config.gemini_api_key = gemini_key
@@ -198,40 +134,16 @@ def main():
         
         orchestrator = ResearchOrchestrator(config)
         
-        # Contenedores de UI para actualización en tiempo real
-        col_progress, col_status = st.columns([3, 1])
+        progress_bar = st.progress(0, text="Inicializando...")
+        status_text = st.empty()
         
-        with col_progress:
-            progress_bar = st.progress(0, text="Inicializando...")
-        with col_status:
-            status_text = st.empty()
-        
-        fase_container = st.empty()
-        vectores_container = st.container()
-        
-        # Callback para actualizar la UI
         def actualizar_ui(estado):
-            progress_bar.progress(
-                estado.progreso_global,
-                text=f"Fase: {estado.fase} | "
-                     f"{estado.vectores_completados}/{estado.vectores_totales} vectores"
-            )
-            status_text.metric(
-                "Fase", 
-                estado.fase,
-                delta=f"{estado.progreso_global:.0%}"
-            )
+            progress_bar.progress(estado.progreso_global, text=f"Fase: {estado.fase}")
+            status_text.metric("Fase", estado.fase, f"{estado.progreso_global:.0%}")
         
-        # Parsear categorías extra
-        cats_extra = None
-        if categorias_extra.strip():
-            cats_extra = [
-                c.strip() for c in categorias_extra.split("\n") if c.strip()
-            ]
+        cats_extra = [c.strip() for c in categorias_extra.split("\n") if c.strip()] if categorias_extra else None
+        cats_excluir = categorias_excluir if categorias_excluir else None
         
-            cats_excluir = categorias_excluir if categorias_excluir else None
-        
-        # EJECUTAR
         with st.spinner("Investigación en curso..."):
             try:
                 resultado = orchestrator.ejecutar(
@@ -244,9 +156,7 @@ def main():
                     callback_progreso=actualizar_ui
                 )
                 
-                st.success(
-                    f"✅ Investigación completada en {resultado['metadata']['tiempo_total_segundos']:.1f}s"
-                )
+                st.success(f"✅ Investigación completada en {resultado['metadata']['tiempo_total_segundos']:.1f}s")
                 
                 # Métricas
                 m1, m2, m3, m4 = st.columns(4)
@@ -255,29 +165,36 @@ def main():
                 m3.metric("Tiempo", f"{resultado['metadata']['tiempo_total_segundos']:.0f}s")
                 m4.metric("Categorías", len(resultado['metadata']['categorias']))
                 
+                if resultado['metadata']['scores']:
+                    st.subheader("📊 Mapa de Calidad por Vector")
+                    fig = crear_radar_calidad(resultado['metadata']['scores'])
+                    if fig:
+                        st.plotly_chart(fig, width='stretch')
+                
                 st.subheader("📄 Informe Final")
                 st.markdown(resultado['informe'])
                 
                 # Descargas seguras
                 st.subheader("📥 Descargas")
                 col_dl1, col_dl2 = st.columns(2)
-                
                 with col_dl1:
                     st.download_button(
                         "⬇️ Descargar Markdown",
                         resultado['informe'],
-                        file_name=f"DeepResearch_{objetivo[:40].replace(' ', '_')}.md",
+                        file_name=safe_filename(objetivo),
                         mime="text/markdown"
                     )
-                
                 with col_dl2:
                     st.download_button(
                         "⬇️ Descargar Metadata JSON",
                         json.dumps(resultado['metadata'], indent=2, ensure_ascii=False),
-                        file_name=f"DeepResearch_{objetivo[:40].replace(' ', '_')}.json",
+                        file_name=safe_filename(objetivo, "json"),
                         mime="application/json"
                     )
                 
             except Exception as e:
                 st.error(f"❌ Error: {str(e)}")
                 st.exception(e)
+
+if __name__ == "__main__":
+    main()
