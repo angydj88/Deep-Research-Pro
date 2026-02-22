@@ -90,7 +90,7 @@ def crear_radar_calidad(scores: dict):
 
 
 def main():
-        st.title("🔬 TEST - Si ves esto la app ya funciona")
+st.title("🔬 TEST - Si ves esto la app ya funciona")
     st.write("El problema era indentación en el bloque de descargas")
     st.stop()   # para que no siga ejecutando
     # ── SIDEBAR ──
