@@ -8,13 +8,32 @@ from enum import Enum
 
 
 def clean_json_response(text: str) -> str:
-    """Limpia JSON inválido generado por Gemini (coma trailing, markdown, etc.)"""
+    """Limpia JSON inválido generado por Gemini"""
     text = re.sub(r'```json\s*|\s*```', '', text, flags=re.IGNORECASE)
     text = text.strip()
-    text = re.sub(r',\s*(\]|\})', r'\1', text)   # elimina comas trailing
+    text = re.sub(r',\s*(\]|\})', r'\1', text)
     text = re.sub(r',+', ',', text)
     text = re.sub(r',\s*$', '', text)
     return text
+
+
+def safe_get_subvector(sv: dict) -> dict:
+    """Extrae nombre y prompt de forma segura (acepta variaciones de Gemini)"""
+    nombre = (
+        sv.get('nombre') or
+        sv.get('name') or
+        sv.get('titulo') or
+        sv.get('title') or
+        "Sub-vector sin nombre"
+    )
+    prompt = (
+        sv.get('prompt') or
+        sv.get('descripcion') or
+        sv.get('description') or
+        sv.get('instruccion') or
+        "Prompt no proporcionado"
+    )
+    return {"nombre": nombre, "prompt": prompt}
 
 
 class NivelProfundidad(Enum):
@@ -81,29 +100,10 @@ class VectorManager:
     }
 
     NIVELES_CONFIG = {
-        NivelProfundidad.RAPIDO: {
-            "num_vectores": 5,
-            "sub_vectores": False,
-            "categorias_forzadas": ["mercado", "competencia", "financiero", "tecnologico", "riesgos"]
-        },
-        NivelProfundidad.ESTANDAR: {
-            "num_vectores": 7,
-            "sub_vectores": False,
-            "categorias_forzadas": None
-        },
-        NivelProfundidad.PROFUNDO: {
-            "num_vectores": 10,
-            "sub_vectores": True,
-            "sub_vectores_por_vector": 3,
-            "categorias_forzadas": None
-        },
-        NivelProfundidad.EXHAUSTIVO: {
-            "num_vectores": 15,
-            "sub_vectores": True,
-            "sub_vectores_por_vector": 4,
-            "categorias_forzadas": None,
-            "validacion_cruzada": True
-        }
+        NivelProfundidad.RAPIDO: {"num_vectores": 5, "sub_vectores": False, "categorias_forzadas": ["mercado", "competencia", "financiero", "tecnologico", "riesgos"]},
+        NivelProfundidad.ESTANDAR: {"num_vectores": 7, "sub_vectores": False, "categorias_forzadas": None},
+        NivelProfundidad.PROFUNDO: {"num_vectores": 10, "sub_vectores": True, "sub_vectores_por_vector": 3, "categorias_forzadas": None},
+        NivelProfundidad.EXHAUSTIVO: {"num_vectores": 15, "sub_vectores": True, "sub_vectores_por_vector": 4, "categorias_forzadas": None, "validacion_cruzada": True}
     }
 
     def __init__(self, gemini_api_key: str, modelo: str):
@@ -117,7 +117,6 @@ class VectorManager:
         categorias_extra: Optional[List[str]] = None,
         categorias_excluir: Optional[List[str]] = None
     ) -> PlanInvestigacion:
-        """Genera un plan de investigación completo y adaptativo."""
 
         config_nivel = self.NIVELES_CONFIG[nivel]
         num_vectores = config_nivel["num_vectores"]
@@ -136,29 +135,25 @@ Eres un Arquitecto de Sistemas de Inteligencia de Negocios de élite.
 
 MISIÓN: Desglosa el objetivo en exactamente {num_vectores} Vectores de Investigación.
 
-CATEGORÍAS DISPONIBLES:
-{categorias_texto}
+RESPONDE **ÚNICAMENTE** con JSON válido. NADA de texto antes ni después.
 
-{"INCLUIR SUB-VECTORES: Para cada vector genera " + str(config_nivel.get('sub_vectores_por_vector', 0)) + " sub-vectores especializados." if config_nivel.get('sub_vectores') else ""}
-
-RESPONDE **ÚNICAMENTE** con JSON válido. NADA de texto antes ni después. NADA de bloques ```json.
-
-ESTRUCTURA EXACTA (sin comas trailing al final):
+ESTRUCTURA EXACTA (sin comas trailing):
 [
   {{
     "vector_nombre": "Nombre descriptivo",
     "categoria": "nombre_categoria",
     "prioridad": 1,
     "master_prompt": "El prompt completo aquí...",
-    "sub_vectores": []
+    "sub_vectores": [
+      {{"nombre": "Sub1", "prompt": "Prompt específico..."}}   // solo si aplica
+    ]
   }}
 ]
 
 REGLAS:
-- Prioridad 1 = máxima importancia
-- MECE (mutuamente excluyentes y colectivamente exhaustivos)
-- Prompts orientados a datos duros, cero marketing
-- Incluye métricas específicas
+- Usa siempre las claves exactas: "vector_nombre", "categoria", "prioridad", "master_prompt", "sub_vectores"
+- En sub_vectores usa siempre "nombre" y "prompt"
+- MECE, datos duros, cero marketing
 """
 
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{self.modelo}:generateContent?key={self.api_key}"
@@ -166,10 +161,7 @@ REGLAS:
         payload = {
             "contents": [{"parts": [{"text": f"Objetivo: {objetivo}"}]}],
             "systemInstruction": {"parts": [{"text": system_instruction}]},
-            "generationConfig": {
-                "temperature": 0.1,
-                "responseMimeType": "application/json"
-            }
+            "generationConfig": {"temperature": 0.1, "responseMimeType": "application/json"}
         }
 
         response = requests.post(url, headers={"Content-Type": "application/json"}, json=payload, timeout=60)
@@ -184,15 +176,14 @@ REGLAS:
         for v in vectores_raw:
             sub_vectores = []
             if config_nivel.get('sub_vectores') and 'sub_vectores' in v:
-                sub_vectores = [
-                    SubVector(nombre=sv['nombre'], prompt=sv['prompt'])
-                    for sv in v.get('sub_vectores', [])
-                ]
+                for sv in v.get('sub_vectores', []):
+                    safe_sv = safe_get_subvector(sv)
+                    sub_vectores.append(SubVector(nombre=safe_sv["nombre"], prompt=safe_sv["prompt"]))
 
             vectores.append(Vector(
-                nombre=v['vector_nombre'],
+                nombre=v.get('vector_nombre', 'Vector sin nombre'),
                 categoria=v.get('categoria', 'general'),
-                master_prompt=v['master_prompt'],
+                master_prompt=v.get('master_prompt', 'Prompt no generado'),
                 prioridad=v.get('prioridad', 5),
                 sub_vectores=sub_vectores
             ))
