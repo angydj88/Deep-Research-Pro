@@ -228,7 +228,7 @@ def main():
                 c.strip() for c in categorias_extra.split("\n") if c.strip()
             ]
         
-                cats_excluir = categorias_excluir if categorias_excluir else None
+            cats_excluir = categorias_excluir if categorias_excluir else None
         
         # EJECUTAR
         with st.spinner("Investigación en curso..."):
