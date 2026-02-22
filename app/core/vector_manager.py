@@ -9,17 +9,11 @@ from enum import Enum
 
 def clean_json_response(text: str) -> str:
     """Limpia JSON inválido generado por Gemini (coma trailing, markdown, etc.)"""
-    # Elimina bloques markdown
     text = re.sub(r'```json\s*|\s*```', '', text, flags=re.IGNORECASE)
     text = text.strip()
-    
-    # Elimina comas trailing antes de ] o }
-    text = re.sub(r',\s*(\]|\})', r'\1', text)
-    
-    # Elimina comas duplicadas o al final de objetos
+    text = re.sub(r',\s*(\]|\})', r'\1', text)   # elimina comas trailing
     text = re.sub(r',+', ',', text)
     text = re.sub(r',\s*$', '', text)
-    
     return text
 
 
@@ -63,9 +57,54 @@ class PlanInvestigacion:
 class VectorManager:
     """Gestiona la generación dinámica y adaptativa de vectores."""
 
-    CATEGORIAS_DISPONIBLES = { ... }  # (mantengo tus categorías, no las copio aquí para ahorrar espacio)
+    CATEGORIAS_DISPONIBLES = {
+        "mercado": "Análisis de mercado, TAM/SAM/SOM, segmentos",
+        "competencia": "Competidores directos e indirectos, MOAT",
+        "financiero": "Modelos de ingresos, unit economics, márgenes",
+        "tecnologico": "Stack tecnológico, infraestructura, innovación",
+        "regulatorio": "Marco legal, compliance, barreras regulatorias",
+        "usuario": "Comportamiento del usuario, UX, retención",
+        "operacional": "Cadena de valor, logística, eficiencia",
+        "talento": "Equipo necesario, mercado laboral, cultura",
+        "riesgos": "Análisis de riesgos, escenarios adversos",
+        "tendencias": "Macrotendencias, señales débiles, futurología",
+        "geopolitico": "Factores geopolíticos, comercio internacional",
+        "sostenibilidad": "ESG, impacto ambiental, economía circular",
+        "datos": "Estrategia de datos, privacidad, monetización",
+        "partnerships": "Alianzas estratégicas, ecosistema, integraciones",
+        "go_to_market": "Estrategia de lanzamiento, canales, pricing",
+        "propiedad_intelectual": "Patentes, trade secrets, libertad para operar",
+        "psicologico": "Sesgos cognitivos del mercado, percepción de marca",
+        "supply_chain": "Cadena de suministro, dependencias, resiliencia",
+        "customer_success": "Onboarding, churn, NPS, lifetime value",
+        "exit_strategy": "Opciones de salida, valoración, M&A landscape"
+    }
 
-    NIVELES_CONFIG = { ... }  # (igual, mantengo tus niveles)
+    NIVELES_CONFIG = {
+        NivelProfundidad.RAPIDO: {
+            "num_vectores": 5,
+            "sub_vectores": False,
+            "categorias_forzadas": ["mercado", "competencia", "financiero", "tecnologico", "riesgos"]
+        },
+        NivelProfundidad.ESTANDAR: {
+            "num_vectores": 7,
+            "sub_vectores": False,
+            "categorias_forzadas": None
+        },
+        NivelProfundidad.PROFUNDO: {
+            "num_vectores": 10,
+            "sub_vectores": True,
+            "sub_vectores_por_vector": 3,
+            "categorias_forzadas": None
+        },
+        NivelProfundidad.EXHAUSTIVO: {
+            "num_vectores": 15,
+            "sub_vectores": True,
+            "sub_vectores_por_vector": 4,
+            "categorias_forzadas": None,
+            "validacion_cruzada": True
+        }
+    }
 
     def __init__(self, gemini_api_key: str, modelo: str):
         self.api_key = gemini_api_key
@@ -100,18 +139,18 @@ MISIÓN: Desglosa el objetivo en exactamente {num_vectores} Vectores de Investig
 CATEGORÍAS DISPONIBLES:
 {categorias_texto}
 
-{"INCLUIR SUB-VECTORES: Para cada vector genera " + str(config_nivel.get('sub_vectores_por_vector', 0)) + " sub-vectores." if config_nivel.get('sub_vectores') else ""}
+{"INCLUIR SUB-VECTORES: Para cada vector genera " + str(config_nivel.get('sub_vectores_por_vector', 0)) + " sub-vectores especializados." if config_nivel.get('sub_vectores') else ""}
 
-RESPONDE **ÚNICAMENTE** con un JSON válido. NADA de texto antes ni después. NADA de ```json.
+RESPONDE **ÚNICAMENTE** con JSON válido. NADA de texto antes ni después. NADA de bloques ```json.
 
-ESTRUCTURA EXACTA (sin comas trailing):
+ESTRUCTURA EXACTA (sin comas trailing al final):
 [
   {{
     "vector_nombre": "Nombre descriptivo",
     "categoria": "nombre_categoria",
     "prioridad": 1,
     "master_prompt": "El prompt completo aquí...",
-    "sub_vectores": []   // vacío si no aplica
+    "sub_vectores": []
   }}
 ]
 
@@ -138,12 +177,9 @@ REGLAS:
         data = response.json()
 
         texto_json = data['candidates'][0]['content']['parts'][0]['text']
-        
-        # ←←← AQUÍ SE APLICA LA LIMPIEZA ←←←
         texto_json_limpio = clean_json_response(texto_json)
         vectores_raw = json.loads(texto_json_limpio)
 
-        # Resto del código sin cambios...
         vectores = []
         for v in vectores_raw:
             sub_vectores = []
