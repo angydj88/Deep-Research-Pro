@@ -243,7 +243,7 @@ def main():
                 )
                 
                 # ── RESULTADOS ──
-st.success(
+                st.success(
                     f"✅ Investigación completada en "
                     f"{resultado['metadata']['tiempo_total_segundos']:.1f}s"
                 )
@@ -251,20 +251,20 @@ st.success(
                 # Métricas resumen
                 m1, m2, m3, m4 = st.columns(4)
                 m1.metric(
-                    "Vectores",  
+                    "Vectores",
                     f"{resultado['metadata']['vectores_exitosos']}/"
                     f"{resultado['metadata']['vectores_totales']}"
                 )
                 m2.metric(
-                    "Score Promedio",  
+                    "Score Promedio",
                     f"{resultado['metadata']['score_promedio']:.0%}"
                 )
                 m3.metric(
-                    "Tiempo",  
+                    "Tiempo",
                     f"{resultado['metadata']['tiempo_total_segundos']:.0f}s"
                 )
                 m4.metric(
-                    "Categorías",  
+                    "Categorías",
                     len(resultado['metadata']['categorias'])
                 )
                 
@@ -279,7 +279,7 @@ st.success(
                 st.subheader("📄 Informe Final")
                 st.markdown(resultado['informe'])
                 
-                # === DESCARGAS SEGURAS (CORREGIDO) ===
+                # === DESCARGAS SEGURAS (100% corregido) ===
                 def safe_filename(texto: str, extension: str = "md") -> str:
                     import re
                     nombre = re.sub(r'[^a-zA-Z0-9áéíóúñÁÉÍÓÚÑ_ -]', '', texto[:60])
@@ -304,3 +304,7 @@ st.success(
                         file_name=safe_filename(objetivo, "json"),
                         mime="application/json"
                     )
+                
+            except Exception as e:
+                st.error(f"❌ Error: {str(e)}")
+                st.exception(e)
