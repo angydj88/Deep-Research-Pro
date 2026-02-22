@@ -1,6 +1,7 @@
 # interface/streamlit_app.py
 import os
 import sys
+import json
 
 # Parche de rutas: Forzar a Python a reconocer la carpeta raíz del repositorio
 # Esto sube dos niveles: desde app/interface/streamlit_app.py hasta la raíz
