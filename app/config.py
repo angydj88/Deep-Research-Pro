@@ -17,7 +17,7 @@ class ResearchConfig:
     gemini_api_key: str = field(default_factory=lambda: os.getenv("GEMINI_API_KEY"))
 
     # ==================== MODELOS (CORRECTOS FEB 2026) ====================
-    modelo_grok: str = "grok-4.1-fast-reasoning"
+    modelo_grok: str = "grok-4-1-fast-reasoning"
     
     # 🔥 GEMINI 3 FLASH (rápido y económico) - YA CONFIGURADO
     modelo_gemini: str = "gemini-3-flash-preview"
