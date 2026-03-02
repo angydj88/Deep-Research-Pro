@@ -72,15 +72,24 @@ def safe_filename(texto: str, extension: str = "md") -> str:
 
 # ==================== MAIN ====================
 def main():
+    def secret_value(key: str) -> str:
+        try:
+            return st.secrets.get(key, "")
+        except Exception:
+            return ""
+
+    xai_secret = secret_value("XAI_API_KEY")
+    gemini_secret = secret_value("GEMINI_API_KEY")
+
     # SIDEBAR
     with st.sidebar:
         st.image("https://img.icons8.com/nolan/96/search.png", width=64)
         st.title("⚙️ Deep Research Hybrid")
-        
+
         st.subheader("🔑 API Keys")
-        xai_key = st.text_input("xAI API Key", type="password")
-        gemini_key = st.text_input("Gemini API Key", type="password")
-        
+        xai_key_input = st.text_input("xAI API Key", type="password")
+        gemini_key_input = st.text_input("Gemini API Key", type="password")
+
         st.divider()
         st.subheader("🎯 Nivel de Profundidad")
         nivel = st.select_slider(
@@ -97,6 +106,21 @@ def main():
         
         st.divider()
         st.subheader("🔧 Avanzado")
+        usar_secrets = st.toggle(
+            "Usar API keys de .streamlit/secrets.toml",
+            value=True,
+            help="Si está activo, se usarán automáticamente XAI_API_KEY y GEMINI_API_KEY desde secrets.toml cuando existan."
+        )
+
+        xai_key = xai_key_input.strip()
+        gemini_key = gemini_key_input.strip()
+
+        if usar_secrets:
+            xai_key = xai_key or xai_secret
+            gemini_key = gemini_key or gemini_secret
+            if xai_secret or gemini_secret:
+                st.caption("✅ Secrets detectados: puedes dejar vacíos los campos de API keys")
+
         max_workers = st.slider("Hilos paralelos", 1, 8, 4)
         evaluar_calidad = st.checkbox("Evaluar calidad", value=True)
         formatos = st.multiselect(
@@ -123,7 +147,7 @@ def main():
         ejecutar = st.button("🚀 INVESTIGAR", type="primary", use_container_width=True, disabled=not (xai_key and gemini_key and objetivo))
 
     if not (xai_key and gemini_key):
-        st.warning("⚠️ Configura las dos API Keys en la barra lateral")
+        st.warning("⚠️ Configura las dos API Keys en la barra lateral o activa 'Usar API keys de .streamlit/secrets.toml' en Ajustes Avanzados")
         return
 
     if ejecutar and objetivo:
